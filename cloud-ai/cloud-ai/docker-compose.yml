@@ -1,0 +1,12 @@
+services:
+  train:
+    build: ./train
+    volumes:
+      - ./data:/work/data:ro
+      - ./model:/work/model
+  app:
+    build: ./app
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./model:/work/model:ro

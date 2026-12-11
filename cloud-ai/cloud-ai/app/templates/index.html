@@ -1,0 +1,9 @@
+<!doctype html>
+<title>Sentiment analysis</title>
+<h1>Sentiment analysis</h1>
+<form method="post">
+  <textarea name="message" rows="4" cols="50" required>{{ text }}</textarea><br>
+  <button>Analyse</button>
+</form>
+{% if result %}<p>This comment is <b>{{ result[0] }}</b> ({{ result[1] }}%)</p>{% endif %}
+{% if error %}<p>{{ error }}</p>{% endif %}
