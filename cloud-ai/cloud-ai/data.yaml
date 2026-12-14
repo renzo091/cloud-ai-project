@@ -1,0 +1,50 @@
+name: Data pipeline
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: eu-west-3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r train/requirements.txt
+      - name: Extract data from S3
+        run: aws s3 cp s3://${{ secrets.S3_BUCKET }}/data/sentiment.tsv data/sentiment.tsv
+      - name: Prepare the data
+        run: python train/prepare.py
+      - name: Train and evaluate
+        run: python train/train.py
+        env:
+          DATA_PATH: data/clean.tsv
+          MODEL_PATH: model/model.joblib
+      - name: Upload the new model
+        run: aws s3 cp model/model.joblib s3://${{ secrets.S3_BUCKET }}/model/model.joblib
+
+  deploy:
+    needs: retrain
+    uses: ./.github/workflows/app.yml
+    secrets: inherit
+
+  check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the live app
+        run: |
+          for i in $(seq 1 20); do
+            if curl -s -X POST -d "message=I love this great day" "${{ secrets.APP_URL }}" | grep -q positive; then
+              echo "App works"; exit 0
+            fi
+            sleep 15
+          done
+          echo "App did not answer correctly"; exit 1
