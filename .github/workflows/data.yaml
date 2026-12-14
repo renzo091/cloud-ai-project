@@ -8,7 +8,7 @@ on:
 jobs:
   retrain:
     runs-on: ubuntu-latest
-        defaults:
+    defaults:
       run:
         working-directory: cloud-ai/cloud-ai
     env:
@@ -35,7 +35,7 @@ jobs:
 
   deploy:
     needs: retrain
-    uses: ./.github/workflows/app.yml
+    uses: ./.github/workflows/app.yaml
     secrets: inherit
 
   check:
