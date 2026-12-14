@@ -32,4 +32,20 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: eu-west-3
     steps:
-      # de stappen blijven ongewijzigd
+      - uses: actions/checkout@v4
+      - name: Download the latest model
+        run: aws s3 cp s3://${{ secrets.S3_BUCKET }}/model/model.joblib model/model.joblib
+      - name: Build the image
+        run: docker build -f Dockerfile.cloud -t sentiment-cloud .
+      - name: Install lightsailctl
+        run: |
+          sudo curl -sL "https://s3.us-west-2.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl" -o /usr/local/bin/lightsailctl
+          sudo chmod +x /usr/local/bin/lightsailctl
+      - name: Push the image
+        run: aws lightsail push-container-image --service-name sentiment --label app --image sentiment-cloud
+      - name: Deploy
+        run: |
+          IMAGE=$(aws lightsail get-container-images --service-name sentiment --query 'containerImages[0].image' --output text)
+          aws lightsail create-container-service-deployment --service-name sentiment \
+            --containers "{\"app\":{\"image\":\"$IMAGE\",\"ports\":{\"5000\":\"HTTP\"}}}" \
+            --public-endpoint '{"containerName":"app","containerPort":5000,"healthCheck":{"path":"/"}}'
