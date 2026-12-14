@@ -1,0 +1,35 @@
+name: App pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ["cloud-ai/cloud-ai/app/**", "cloud-ai/cloud-ai/Dockerfile.cloud"]
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud-ai/cloud-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r app/requirements.txt pytest
+      - run: python -m pytest
+        working-directory: cloud-ai/cloud-ai/app
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud-ai/cloud-ai
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: eu-west-3
+    steps:
+      # de stappen blijven ongewijzigd
